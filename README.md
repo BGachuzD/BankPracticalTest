@@ -1,97 +1,144 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Bank Practical Test (React Native)
 
-# Getting Started
+Pequeña aplicación React Native que consume una API de bancos y muestra una lista de ellos. Almacena la respuesta localmente en caché mediante AsyncStorage para evitar llamadas de red innecesarias.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Tech Stack
 
-## Step 1: Start Metro
+- React Native CLI
+- TypeScript
+- Zustand (estado global)
+- AsyncStorage (cache)
+- React Navigation (list -> details)
+- Jest + Testing Library (unit + integration tests)
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+---
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Requirements covered (from the test)
 
-```sh
-# Using npm
-npm start
+- ✅ React Native project created using **React Native CLI**
+- ✅ **TypeScript**
+- ✅ GET request to the provided endpoint
+- ✅ Enlistar los bancos con su nombre, descripción, antigüedad y URL.
+- ✅ Cache TTL configurable via env variable. (AsyncStorage)
+- ✅ Unit tests + integration test
+- ✅ Documentación (README)
 
-# OR using Yarn
-yarn start
+---
+
+## Setup
+
+### 1) Install dependencies
+
+```bash
+npm install
 ```
 
-## Step 2: Build and run your app
+### 2) Environment variables
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+Crear archivo en la raiz del proyecto con el nombre `.env`:
 
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+```env
+API_URL=https://api.jsonbin.io/v3/b/697b818c43b1c97be9552d17
+CACHE_MINUTES=60
 ```
 
-### iOS
+### 3) Run iOS
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+```bash
+cd ios && pod install && cd ..
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+### 4) Run Android
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+Asegúrese de que el SDK de Android esté configurado (ANDROID_HOME / sdk.dir) y que haya un emulador/dispositivo en ejecución.
 
-## Step 3: Modify your app
+```bash
+npm run android
+```
 
-Now that you have successfully run the app, let's make changes!
+Ejemplo:
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+```bash
+export ANDROID_HOME=$HOME/Library/Android/sdk
+```
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+---
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## App behavior
 
-## Congratulations! :tada:
+### Data flow (simple)
 
-You've successfully run and modified your React Native App. :partying_face:
+1. Al iniciar la aplicación, intenta leer los bancos en caché de **AsyncStorage**.
+2. Si la caché existe y aún es válida (TTL), la utiliza.
+3. Si la caché falta o ha caducado, o si el usuario realiza una extracción para actualizar, la recupera de la API y actualiza la caché.
 
-### Now what?
+### Screens
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+- **Bank List**: list of banks + pull-to-refresh + clear cache
+- **Bank Details**: shows full info and allows opening the bank URL
 
-# Troubleshooting
+---
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+## Code structure (feature-based)
 
-# Learn More
+```
+src/
+  app/navigation/            # Navigation setup
+  modules/banks/
+    data/                    # API + AsyncStorage + cache logic
+    entities/                # Types (Bank)
+    presenters/              # Store (Zustand) + small helpers (sorting)
+    views/                   # Screens
+  shared/             # shared across modules
+    config/             # env + api url builder
+    theme/              # colors + typography + spacing
+    components/         # shared UI components
+```
 
-To learn more about React Native, take a look at the following resources:
+**¿Por qué esta estructura?**  
+Mantiene la función (bancos) en un solo lugar y separa:
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- UI (screens)
+- state (store)
+- data (api/cache)
+
+---
+
+## Cache details
+
+- Stored keys:
+  - `banks.cache` (JSON array)
+  - `banks.cache.ts` (timestamp)
+- TTL controlled via `.env` → `CACHE_MINUTES`
+
+---
+
+## Tests
+
+### Run tests
+
+```bash
+npm test
+```
+
+### ¿Qué se prueba?
+
+- **Unit**
+  - Asistente de ordenación (presenter)
+  - Comportamiento de lectura/escritura de AsyncStorage (read/write)
+- **Integration**
+  - BankListScreen renderiza los datos tras la obtención de datos de la API (fetch mocked)
+
+---
+
+## Notes
+
+- Se espera que la respuesta de la API contenga una propiedad `record`.
+- Si el formato de la respuesta cambia, debe actualizarse `fetchBanks`.
+
+---
+
+## Author
+
+Brayan Gachuz Davila
